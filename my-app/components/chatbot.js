@@ -223,7 +223,39 @@ const STYLES = `
   }
   .cb-send:hover:not(:disabled) { color: var(--text); }
   .cb-send:disabled { opacity: 0.3; cursor: default; }
+
+  /* ── Work in progress ── */
+  .cb-header-dot.wip { background: #f59e0b; }
+  .cb-wip {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 1.5rem;
+    text-align: center;
+  }
+  .cb-wip-icon { color: var(--muted); width: 40px; height: 40px; }
+  .cb-wip-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .cb-wip-text {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 300;
+    line-height: 1.6;
+    color: var(--muted);
+    max-width: 260px;
+  }
 `
+
+// Set to false to turn the chatbot back on
+const WORK_IN_PROGRESS = true
 
 // ── Robot SVG ──
 function RobotIcon({ className }) {
@@ -328,13 +360,23 @@ const send = async () => {
         <div className="cb-panel" role="dialog" aria-label="Chat with Isaac's assistant">
           {/* Header */}
           <div className="cb-header">
-            <span className="cb-header-dot" />
+            <span className={`cb-header-dot${WORK_IN_PROGRESS ? " wip" : ""}`} />
             <span className="cb-header-title">Isaac's Assistant</span>
-            <span className="cb-header-sub">AI — online</span>
+            <span className="cb-header-sub">{WORK_IN_PROGRESS ? "Work in progress" : "AI — online"}</span>
           </div>
 
+          {WORK_IN_PROGRESS && (
+            <div className="cb-wip">
+              <RobotIcon className="cb-wip-icon" />
+              <span className="cb-wip-title">Work in progress</span>
+              <span className="cb-wip-text">
+                This assistant is still being built and isn't available yet. Please check back soon!
+              </span>
+            </div>
+          )}
+
           {/* Messages */}
-          <div className="cb-messages">
+          {!WORK_IN_PROGRESS && <div className="cb-messages">
             {messages.map((msg, i) => (
               <div key={i} className={`cb-msg ${msg.role}`}>
                 <div className="cb-bubble">{msg.text}</div>
@@ -350,23 +392,23 @@ const send = async () => {
               </div>
             )}
             <div ref={bottomRef} />
-          </div>
+          </div>}
 
           {/* Input */}
           <div className="cb-input-row">
             <input
               ref={inputRef}
               className="cb-input"
-              placeholder="Ask something…"
+              placeholder={WORK_IN_PROGRESS ? "Coming soon…" : "Ask something…"}
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={onKey}
-              disabled={typing}
+              disabled={typing || WORK_IN_PROGRESS}
             />
             <button
               className="cb-send"
               onClick={send}
-              disabled={!input.trim() || typing}
+              disabled={!input.trim() || typing || WORK_IN_PROGRESS}
             >
               Send →
             </button>

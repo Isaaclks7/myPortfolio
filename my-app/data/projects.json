@@ -1,5 +1,30 @@
 [
     {
+        "id": 5,
+        "name": "Jarvis: Map Visualiser",
+        "description": "Hand-gesture-controlled 3D AR tabletop map viewer for collaborative urban planning, with a PyTorch gesture model deployed on an Ultra96 FPGA.",
+        "technologies": "PyTorch, Vitis HLS, Vivado, Ultra96 FPGA, Python, C++",
+        "githubLink": "",
+        "photos": [
+            "/jarvis/demo.mp4",
+            "/jarvis/poster.png"
+        ],
+        "photoCaption": [
+            "2 Player Demo",
+            "Project Poster"
+        ],
+        "aspectRatio": "7/3",
+        "vidZoom": [],
+        "vidPosition": [],
+        "startDate": "Aug 2026",
+        "endDate": "Nov 2026",
+        "aspectRatios": [
+            "7/3",
+            "2149/3061"
+        ],
+        "videoPlayer": true
+    },
+    {
         "id": 4,
         "name": "Smart Plant Monitoring System",
         "description": "IoT system for remote plant monitoring that tracks environmental conditions and automatically waters plants when needed.",

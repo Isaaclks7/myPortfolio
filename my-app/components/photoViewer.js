@@ -1,13 +1,18 @@
 "use client"
 import { useState, useEffect, useRef, useCallback } from "react"
 import Image from "next/image"
+import ZoomableImage from "./zoomableImage"
 
-export default function PhotoViewer({ photos, captions, aspectRatio = 1, imagePositions = [] }) {
+export default function PhotoViewer({ photos, captions, aspectRatio = 1, imagePositions = [], aspectRatios = [], videoPlayer = false }) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [loadedIndices, setLoadedIndices] = useState(new Set([0]))
   const [videoVisible, setVideoVisible] = useState(false)
   const [isTransitioning, setIsTransitioning] = useState(false)
   const [zoomed, setZoomed] = useState(false)
+  const [vidPlaying, setVidPlaying] = useState(false)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const videoRef = useRef(null)
+  const lightboxRef = useRef(null)
   const mediaRef = useRef(null)
   const touchStartX = useRef(null)
   const touchStartY = useRef(null)
@@ -24,7 +29,7 @@ export default function PhotoViewer({ photos, captions, aspectRatio = 1, imagePo
     }
     return 1
   }
-  const numericAspectRatio = parseAspectRatio(aspectRatio)
+  const numericAspectRatio = parseAspectRatio(aspectRatios?.[currentIndex] ?? aspectRatio)
 
   const preloadMedia = useCallback((idx) => {
     setLoadedIndices(prev => {
@@ -77,6 +82,27 @@ export default function PhotoViewer({ photos, captions, aspectRatio = 1, imagePo
   }, [currentIndex, photos])
 
   useEffect(() => {
+    if (!videoPlayer || videoVisible) return
+    videoRef.current?.pause()
+  }, [videoPlayer, videoVisible])
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(!!document.fullscreenElement)
+    document.addEventListener("fullscreenchange", onFsChange)
+    return () => document.removeEventListener("fullscreenchange", onFsChange)
+  }, [])
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen?.()
+    else lightboxRef.current?.requestFullscreen?.()
+  }
+
+  const closeZoom = () => {
+    if (document.fullscreenElement) document.exitFullscreen?.()
+    setZoomed(false)
+  }
+
+  useEffect(() => {
     const handleKey = (e) => {
       if (e.key === "ArrowLeft") navigate("prev")
       if (e.key === "ArrowRight") navigate("next")
@@ -106,16 +132,18 @@ export default function PhotoViewer({ photos, captions, aspectRatio = 1, imagePo
 
   const isVideo = photos[currentIndex]?.endsWith(".mp4")
   const isLoaded = loadedIndices.has(currentIndex)
+  const isPlayer = isVideo && videoPlayer
+  const canFullscreen = typeof document !== "undefined" && document.fullscreenEnabled
 
   const mediaStyle = {
     width: "100%",
     height: "100%",
-    objectFit: numericAspectRatio > 1.5 ? "contain" : "cover",
+    objectFit: numericAspectRatio > 1.5 || isPlayer ? "contain" : "cover",
     objectPosition: imagePositions?.[currentIndex] || "center",
     transition: "opacity 0.25s cubic-bezier(0.22,1,0.36,1)",
     opacity: isTransitioning ? 0 : 1,
-    background: numericAspectRatio > 1.5 ? "white" : undefined,
-    cursor: "zoom-in",
+    background: isPlayer ? "black" : numericAspectRatio > 1.5 ? "white" : undefined,
+    cursor: isPlayer ? "default" : "zoom-in",
   }
 
   return (
@@ -151,7 +179,7 @@ export default function PhotoViewer({ photos, captions, aspectRatio = 1, imagePo
           max-height: 90vh;
           border-radius: 18px;
           overflow: hidden;
-          background: white;
+          background: black;
           box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
         }
         .pv-lightbox-close {
@@ -203,7 +231,7 @@ export default function PhotoViewer({ photos, captions, aspectRatio = 1, imagePo
           max-height: 90vh;
           border-radius: 18px;
           overflow: hidden;
-          background: white;
+          background: black;
           box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
         }
         .pv-lightbox-close {
@@ -376,6 +404,46 @@ export default function PhotoViewer({ photos, captions, aspectRatio = 1, imagePo
           transform: scale(1);
         }
 
+        .pv-play {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          width: 64px;
+          height: 64px;
+          padding: 0;
+          border: none;
+          background: none;
+          cursor: pointer;
+          z-index: 3;
+          opacity: 0.9;
+          transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .pv-play:hover { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+        .pv-play svg { width: 100%; height: 100%; display: block; }
+
+        .pv-lightbox-fs {
+          position: absolute;
+          top: 12px;
+          right: 56px;
+          width: 36px;
+          height: 36px;
+          border: none;
+          border-radius: 50%;
+          background: rgba(0, 0, 0, 0.7);
+          color: white;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          z-index: 1;
+        }
+        .pv-lightbox-fs svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+        .pv-lightbox-media { position: relative; width: 100%; height: 85vh; background: black; }
+        .pv-lightbox:fullscreen { padding: 0; background: black; }
+        .pv-lightbox:fullscreen .pv-lightbox-content { width: 100vw; max-height: 100vh; border-radius: 0; }
+        .pv-lightbox:fullscreen .pv-lightbox-media { height: 100vh; }
+
         @keyframes fadeIn {
           from { opacity: 0; }
           to { opacity: 1; }
@@ -458,14 +526,44 @@ export default function PhotoViewer({ photos, captions, aspectRatio = 1, imagePo
             ref={mediaRef}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            onClick={() => setZoomed(true)}
+            onClick={() => { if (!isPlayer) setZoomed(true) }}
             style={{
-              aspectRatio: numericAspectRatio
+              aspectRatio: numericAspectRatio,
+              cursor: isPlayer ? "default" : undefined
             }}
           >
             {!isLoaded && <div className="pv-skeleton" />}
-            <div style={{ width: "100%", height: "100%", overflow: "hidden", background: numericAspectRatio > 1.5 ? "white" : "transparent" }}>
-              {isVideo ? (
+            <div style={{ width: "100%", height: "100%", overflow: "hidden", background: isPlayer ? "black" : numericAspectRatio > 1.5 ? "white" : "transparent" }}>
+              {isPlayer ? (
+                <>
+                  <video
+                    key={`player-${currentIndex}`}
+                    ref={videoRef}
+                    src={isLoaded ? photos[currentIndex] : undefined}
+                    poster={photos[currentIndex].replace(/\.mp4$/, ".jpg")}
+                    controls
+                    playsInline
+                    preload="none"
+                    onPlay={() => setVidPlaying(true)}
+                    onPause={() => setVidPlaying(false)}
+                    onEnded={() => setVidPlaying(false)}
+                    style={mediaStyle}
+                  />
+                  {!vidPlaying && (
+                    <button
+                      type="button"
+                      className="pv-play"
+                      aria-label="Play video"
+                      onClick={() => videoRef.current?.play()}
+                    >
+                      <svg viewBox="0 0 64 64" aria-hidden="true">
+                        <circle cx="32" cy="32" r="32" fill="rgba(0,0,0,0.65)" />
+                        <path d="M26 20v24l20-12z" fill="#fff" />
+                      </svg>
+                    </button>
+                  )}
+                </>
+              ) : isVideo ? (
                 <video
                   key={`video-${currentIndex}`}
                   src={isLoaded ? photos[currentIndex] : undefined}
@@ -521,17 +619,31 @@ export default function PhotoViewer({ photos, captions, aspectRatio = 1, imagePo
         )}
 
         {zoomed && (
-          <div className="pv-lightbox" onClick={() => setZoomed(false)}>
+          <div className="pv-lightbox" ref={lightboxRef} onClick={closeZoom}>
             <div className="pv-lightbox-content" onClick={(e) => e.stopPropagation()}>
+              {canFullscreen && (
+                <button
+                  type="button"
+                  className="pv-lightbox-fs"
+                  onClick={toggleFullscreen}
+                  aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+                >
+                  <svg viewBox="0 0 24 24">
+                    {isFullscreen
+                      ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+                      : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
+                  </svg>
+                </button>
+              )}
               <button
                 type="button"
                 className="pv-lightbox-close"
-                onClick={() => setZoomed(false)}
+                onClick={closeZoom}
                 aria-label="Close zoom"
               >
                 ×
               </button>
-              <div style={{ position: 'relative', width: '100%', height: '70vh', background: 'white' }}>
+              <div className="pv-lightbox-media">
                 {isVideo ? (
                   <video
                     src={photos[currentIndex]}
@@ -542,13 +654,10 @@ export default function PhotoViewer({ photos, captions, aspectRatio = 1, imagePo
                     style={{ width: '100%', height: '100%', objectFit: 'contain', background: 'black' }}
                   />
                 ) : (
-                  <Image
+                  <ZoomableImage
+                    key={photos[currentIndex]}
                     src={photos[currentIndex]}
                     alt={captions?.[currentIndex] || `Photo ${currentIndex + 1}`}
-                    fill
-                    sizes="90vw"
-                    quality={90}
-                    style={{ objectFit: 'contain', objectPosition: 'center' }}
                   />
                 )}
               </div>

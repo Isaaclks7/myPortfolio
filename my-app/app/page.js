@@ -393,6 +393,8 @@ export default function Home() {
               width={item.width}
               aspectRatio={item.aspectRatio}
               imagePositions={item.imagePositions}
+              aspectRatios={item.aspectRatios}
+              videoPlayer={item.videoPlayer}
             />
           ))}
         </section>

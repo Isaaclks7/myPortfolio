@@ -93,9 +93,9 @@ If something isn't covered, say you don't have that detail.
 Paraphrase naturally. Never quote verbatim. Be conversational and friendly.`
 
 const MODELS = [
-	"mistralai/mistral-7b-free",
-	"openai/gpt-oss-20b:free",
-	"nvidia/nemotron-3-super-120b-a12b:free",
+	"google/gemma-4-31b-it:free",
+	"google/gemma-4-26b-a4b-it:free",
+	"inclusionai/ling-3.2-flash:free",
 ]
 
 async function callOpenRouter(model: string, messages: any[], context: string) {

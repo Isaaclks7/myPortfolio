@@ -4,7 +4,7 @@ import useThemeStore from "@/stores"
 import PhotoViewer from "./photoViewer"
 
 export default function Project({
-  name, description, technologies, photos, captions, startDate, endDate, vidZoom, vidPosition, width, githubLink, aspectRatio, imagePositions
+  name, description, technologies, photos, captions, startDate, endDate, vidZoom, vidPosition, width, githubLink, aspectRatio, imagePositions, aspectRatios, videoPlayer
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const { darkMode } = useThemeStore()
@@ -220,6 +220,8 @@ export default function Project({
                 captions={captions}
                 aspectRatio={aspectRatio || 1}
                 imagePositions={imagePositions}
+                aspectRatios={aspectRatios}
+                videoPlayer={videoPlayer}
               />
             )}
           </div>
